@@ -31,7 +31,7 @@ Repository Settings → Pages → Build and deployment → Source: **GitHub Acti
 API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend JS, GitHub commits, or screenshots. The included Worker supports chat and Gemini timetable extraction. It does not yet implement Moodle API calls.
 
 ## Moodle integration tiers
-- Tier 1: Moodle Web Service API can expose courses, events, assignments/submission state, quizzes, grades, forums, files and announcements only when the institution enables the required functions and grants a token. The current UI documents this tier but does not yet implement the Moodle API client.
+- Tier 1: Moodle Web Service API can expose courses, events, assignments/submission state, quizzes, grades, forums, files and announcements only when the institution enables the required functions and grants a token. The optional Worker implements a Tier 1 sync endpoint for site identity, courses, assignments and calendar events, using `MOODLE_BASE_URL` and `MOODLE_TOKEN` Worker secrets. Moodle function availability varies by site; unsupported functions return an error. Quiz attempts, grades, forums, files and announcements still need site-specific API expansion.
 - Tier 2: Calendar URL import fetches ICS where browser CORS policy permits. If blocked, download the private calendar file and import it using Tier 3. Treat private calendar URLs as credentials.
 - Tier 3: Manual ICS upload imports event summaries and dates locally. This does not import grades, files or quiz attempts.
 
