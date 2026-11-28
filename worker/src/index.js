@@ -44,37 +44,46 @@ SOURCE NOTES: ${source}`;
     return json({error:"Lesson generation failed",details:errors},503);
   }
   if (url.pathname === "/api/moodle-sync") {
-    if (!env.MOODLE_BASE_URL || !env.MOODLE_TOKEN) return json({error:"MOODLE_BASE_URL and MOODLE_TOKEN Worker secrets are required"},503);
+    const token=typeof body.token==="string"?body.token.trim():"";
+    const rawSite=typeof body.siteUrl==="string"?body.siteUrl.trim():"";
+    if(!token) return json({error:"Enter a Moodle web-service token issued by TIET. Do not use your campus password."},400);
+    if(token.length>512 || /[\\s&]/.test(token)) return json({error:"The Moodle token format is invalid."},400);
+    let siteUrl;
+    try { siteUrl=new URL(rawSite); } catch { return json({error:"Enter the exact HTTPS URL of your assigned Thapar Moodle site."},400); }
+    const allowedHosts=["lms.thapar.edu","ada-lms.thapar.edu","murphy-lms.thapar.edu","ramanujan-lms.thapar.edu"];
+    if(siteUrl.protocol!=="https:" || !allowedHosts.includes(siteUrl.hostname.toLowerCase()) || siteUrl.username || siteUrl.password || siteUrl.search || siteUrl.hash) return json({error:"For security, only HTTPS Thapar Moodle hosts are accepted. Use the exact LMS cluster assigned by your department."},400);
+    const base=siteUrl.origin+siteUrl.pathname.replace(/\\/+$/,"");
+    const call=(fn,params={})=>moodle(env,fn,params,base,token);
     try {
-      const site = await moodle(env, "core_webservice_get_site_info", {});
-      const courses = await moodle(env, "core_enrol_get_users_courses", {userid:site.userid});
+      const site = await call("core_webservice_get_site_info", {});
+      const courses = await call("core_enrol_get_users_courses", {userid:site.userid});
       const courseIds = (courses||[]).map(c=>c.id).filter(Boolean);
       const assignmentParams = Object.fromEntries(courseIds.map((id,i)=>["courseids["+i+"]",id]));
-      const assignments = courseIds.length ? await moodle(env, "mod_assign_get_assignments", assignmentParams) : {courses:[]};
-      const events = await moodle(env, "core_calendar_get_calendar_events", { "options[userevents]": 1, "options[siteevents]": 1 });
+      const assignments = courseIds.length ? await call("mod_assign_get_assignments", assignmentParams) : {courses:[]};
+      const events = await call("core_calendar_get_calendar_events", { "options[userevents]": 1, "options[siteevents]": 1 });
       const optionalErrors=[];
       const optional = async (label, fn) => { try { return await fn(); } catch(e) { optionalErrors.push({module:label,error:e.message}); return null; } };
-      const quizzes = courseIds.length ? await optional("quizzes",()=>moodle(env,"mod_quiz_get_quizzes_by_courses",assignmentParams)) : [];
+      const quizzes = courseIds.length ? await optional("quizzes",()=>call("mod_quiz_get_quizzes_by_courses",assignmentParams)) : [];
       const courseDetails = await Promise.all(courseIds.map(async courseid => ({
         courseid,
-        contents: await optional("course contents "+courseid,()=>moodle(env,"core_course_get_contents",{courseid})),
-        grades: await optional("grades "+courseid,()=>moodle(env,"gradereport_user_get_grade_items",{courseid,userid:site.userid})),
-        forums: await optional("forums "+courseid,()=>moodle(env,"mod_forum_get_forums_by_courses",{"courseids[0]":courseid}))
+        contents: await optional("course contents "+courseid,()=>call("core_course_get_contents",{courseid})),
+        grades: await optional("grades "+courseid,()=>call("gradereport_user_get_grade_items",{courseid,userid:site.userid})),
+        forums: await optional("forums "+courseid,()=>call("mod_forum_get_forums_by_courses",{"courseids[0]":courseid}))
       })));
       const assignmentStatuses=[];
       for (const course of assignments.courses||[]) for (const assignment of course.assignments||[]) {
-        const status=await optional("assignment status "+assignment.id,()=>moodle(env,"mod_assign_get_submission_status",{assignid:assignment.id,userid:site.userid}));
+        const status=await optional("assignment status "+assignment.id,()=>call("mod_assign_get_submission_status",{assignid:assignment.id,userid:site.userid}));
         assignmentStatuses.push({assignmentid:assignment.id,courseid:course.id,status});
       }
       const quizAttempts=[];
       const quizList=Array.isArray(quizzes)?quizzes:(quizzes?.quizzes||[]);
       for (const quiz of quizList) {
-        const attempts=await optional("quiz attempts "+quiz.id,()=>moodle(env,"mod_quiz_get_user_attempts",{quizid:quiz.id,userid:site.userid,status:"all",includepreviews:0}));
+        const attempts=await optional("quiz attempts "+quiz.id,()=>call("mod_quiz_get_user_attempts",{quizid:quiz.id,userid:site.userid,status:"all",includepreviews:0}));
         quizAttempts.push({quizid:quiz.id,attempts});
       }
       const forumDiscussions=[],announcements=[];
       for (const detail of courseDetails) for (const forum of (Array.isArray(detail.forums)?detail.forums:(detail.forums?.forums||[]))) {
-        const discussions=await optional("forum discussions "+forum.id,()=>moodle(env,"mod_forum_get_forum_discussions",{forumid:forum.id}));
+        const discussions=await optional("forum discussions "+forum.id,()=>call("mod_forum_get_forum_discussions",{forumid:forum.id}));
         forumDiscussions.push({forumid:forum.id,discussions});
         if (forum.type === "news" || forum.type === "announcements") announcements.push({forumid:forum.id,discussions});
       }
@@ -106,9 +115,8 @@ async function askVision(body,prompt,env) {
   const d=await r.json(); if(!r.ok) throw Error(d.error?.message||r.status); return d.candidates?.[0]?.content?.parts?.map(p=>p.text).join("\n")||"{}";
 }
 
-async function moodle(env, wsfunction, extra) {
-  const base=env.MOODLE_BASE_URL.replace(/\/$/, "");
-  const params=new URLSearchParams({wstoken:env.MOODLE_TOKEN,wsfunction,moodlewsrestformat:"json",...extra});
+async function moodle(env, wsfunction, extra, base, token) {
+  const params=new URLSearchParams({wstoken:token,wsfunction,moodlewsrestformat:"json",...extra});
   const r=await fetch(base+"/webservice/rest/server.php?"+params.toString());
   const d=await r.json();
   if(!r.ok || d.exception) throw Error(d.message||d.errorcode||r.status);
