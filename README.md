@@ -1,27 +1,44 @@
 # Thapar Study OS v2.0
 
-A responsive, local-first study planner built for a Thapar Institute student. It runs as a static site with no build step.
+A mobile-first, local-first study command centre for Thapar students. Static front end: vanilla HTML/CSS/JavaScript, no build step. Optional Cloudflare Worker for AI and timetable vision extraction. This is an independent student project, not an official TIET service.
 
-## Included in this MVP
-- Overview dashboard with upcoming work and weekly focus totals.
-- Subject list with weekly hour targets and difficulty.
-- Tasks, assignments, labs, revision items and exam dates, with completion status.
-- Suggested weekly study sessions prioritised by due date, with daily caps and configurable session length.
-- Recurring weekly timetable blocks with overlap validation.
-- Pomodoro focus timer and completed-session log.
-- Quick active-recall prompts from pasted notes.
-- JSON backup and restore; data persists in browser local storage.
-
-## Deploy to GitHub Pages
-1. In repository **Settings → Pages**, select **GitHub Actions** as the source.
-2. The included workflow publishes the repository root on every push to `main`.
-3. Watch the **Actions** tab. The expected URL after a successful run is https://pluvv.github.io/Thapar-Study-OS-v2.0/.
+## Features currently in the repository
+- Dashboard, subject targets, assignments/exams/tasks and completion tracking.
+- Deterministic weekly study-plan suggestions from pending task deadlines, with daily caps and adjustable session length.
+- Weekly recurring timetable editor with overlap validation.
+- Pomodoro timer and completed-session log.
+- Active recall prompts from pasted notes.
+- Timetable image/PDF upload flow through Gemini vision Worker; extracted rows require manual review before acceptance.
+- Material library for pasted notes and TXT/Markdown imports.
+- AI tutor with Gemini primary / Groq / OpenRouter fallback through a Worker; local study-helper fallback when Worker is not configured.
+- Self-reported topic mastery tracker and revision priority list.
+- Moodle integration tiers: Web Service API (requires institution-enabled service/token), calendar URL (CORS permitting), manual ICS import.
+- Timetable ICS export, JSON backup/restore for core planner data.
 
 ## Run locally
-Open `index.html` in a modern browser. All app logic is bundled into this file.
+Open `index.html` in a modern browser, or serve the folder with any static server. The app uses localStorage; browser data is not automatically synced between devices.
 
-## Data and privacy
-Planner data is stored in local storage in the current browser. Export a backup before clearing browser data. Do not enter passwords or sensitive personal data.
+## GitHub Pages
+Repository Settings → Pages → Build and deployment → Source: **GitHub Actions**. The workflow validates JavaScript and publishes the root directory. GitHub's connected app currently lacks permission to create/enable the Pages site; a repository owner must set the source once. After that, Actions can deploy on every push to main.
 
-## Scope and honest limitations
-This is a functional starter MVP, not a perfect or production-verified system. It does not currently connect to TIET Moodle, call Gemini/Groq/OpenRouter, extract PDF/Office study files, generate adaptive lessons, or sync calendars. Those features require institution/API permissions, secure server-side secret handling and additional end-to-end testing. The recall prompts are generated locally from sentence fragments and are intended as a self-testing aid, not an AI-generated assessment. This is not an official Thapar/TIET service.
+## Optional AI Worker setup
+1. Install Wrangler and authenticate with Cloudflare.
+2. From `worker/`, run `wrangler deploy`.
+3. Add secrets: `wrangler secret put GEMINI_API_KEY`, optionally `GROQ_API_KEY`, `OPENROUTER_API_KEY`.
+4. Set optional `OPENROUTER_MODEL` as a Worker variable.
+5. In the app's Integrations tab, enter the Worker URL and preferred provider.
+
+API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend JS, GitHub commits, or screenshots. The included Worker supports chat and Gemini timetable extraction. It does not yet implement Moodle API calls.
+
+## Moodle integration tiers
+- Tier 1: Moodle Web Service API can expose courses, events, assignments/submission state, quizzes, grades, forums, files and announcements only when the institution enables the required functions and grants a token. The current UI documents this tier but does not yet implement the Moodle API client.
+- Tier 2: Calendar URL import fetches ICS where browser CORS policy permits. If blocked, download the private calendar file and import it using Tier 3. Treat private calendar URLs as credentials.
+- Tier 3: Manual ICS upload imports event summaries and dates locally. This does not import grades, files or quiz attempts.
+
+## Limitations / safety
+- PDF/Office document text extraction is not implemented in the browser; paste extracted text or use TXT/Markdown for now.
+- AI features require a deployed Worker and user-supplied provider keys. Provider fallback only occurs among configured keys.
+- Timetable OCR is best-effort and must be checked against the original timetable.
+- Moodle endpoints, API permissions, and token availability are institution-controlled and must be confirmed; do not paste campus passwords into this app.
+- Mastery scores are self-reported. The planner is deterministic and advisory, not a guarantee of optimal scheduling.
+- Browser notifications, background reminders, voice answer assessment, and full adaptive narrated lessons are not yet implemented.
