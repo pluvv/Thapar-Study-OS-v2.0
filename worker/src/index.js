@@ -29,7 +29,7 @@ STUDENT REQUEST: ${body.request||"Teach this topic"}
 SOURCE NOTES: ${source}`;
     const order=body.provider==="groq"?["groq","openrouter","gemini"]:body.provider==="openrouter"?["openrouter","gemini","groq"]:["gemini","groq","openrouter"];
     const errors=[];
-    for(const p of order){try{const raw=await ask(p,prompt,env);const clean=raw.replace(/^\\s*```(?:json)?/i,"").replace(/```\\s*$/,"").trim();const lesson=JSON.parse(clean);if(!Array.isArray(lesson.sections)||!lesson.sections.length)throw Error("Invalid lesson structure");return json({lesson,provider:p});}catch(e){errors.push(p+": "+e.message);}}
+    for(const p of order){try{const raw=await ask(p,prompt,env);const clean=raw.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();const lesson=JSON.parse(clean);if(!Array.isArray(lesson.sections)||!lesson.sections.length)throw Error("Invalid lesson structure");return json({lesson,provider:p});}catch(e){errors.push(p+": "+e.message);}}
     return json({error:"Lesson generation failed",details:errors},503);
   }
   if (url.pathname === "/api/moodle-sync") {
