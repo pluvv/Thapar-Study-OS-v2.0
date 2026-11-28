@@ -1,0 +1,38 @@
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+const json = (data, status=200) => new Response(JSON.stringify(data), {status, headers:{...cors,"Content-Type":"application/json"}});
+export default { async fetch(req, env) {
+  if (req.method === "OPTIONS") return new Response(null,{headers:cors});
+  const url = new URL(req.url);
+  if (url.pathname === "/health") return json({ok:true,service:"Thapar Study OS Worker"});
+  if (req.method !== "POST") return json({error:"POST required"},405);
+  let body; try { body = await req.json(); } catch { return json({error:"Invalid JSON"},400); }
+  if (url.pathname === "/api/chat") {
+    const prompt = [ "You are a careful university study tutor. Explain step by step, use examples, and distinguish uncertainty.", "STUDENT MATERIAL CONTEXT:", ...(body.context||[]).map(x=>x.title+": "+x.text), "QUESTION:", body.message ].join("\n\n");
+    const order = body.provider === "groq" ? ["groq","openrouter","gemini"] : body.provider === "openrouter" ? ["openrouter","gemini","groq"] : ["gemini","groq","openrouter"];
+    const errors=[];
+    for (const p of order) { try { const reply=await ask(p,prompt,env); if(reply) return json({reply,provider:p}); } catch(e) { errors.push(p+": "+e.message); } }
+    return json({error:"All configured AI providers failed",details:errors},503);
+  }
+  if (url.pathname === "/api/timetable-extract") {
+    if (!body.data || !body.mime) return json({error:"File data and MIME type required"},400);
+    const prompt='Extract the weekly university timetable from this image. Return ONLY strict JSON: {"rows":[{"day":"Monday","start":"09:00","end":"10:00","subject":"...","type":"Lecture","room":"..."}]}. Use 24-hour HH:MM, valid weekday names, no invented entries. If unreadable omit it.';
+    try { const out=await askVision(body, prompt, env); const parsed=JSON.parse(out.replace(/^\s*```json|\s*```$/g,"").trim()); return json(parsed); }
+    catch(e) { return json({error:"Timetable extraction failed",details:e.message},502); }
+  }
+  return json({error:"Unknown endpoint"},404);
+}};
+async function ask(provider,prompt,env) {
+  if(provider==="gemini" && env.GEMINI_API_KEY) {
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+env.GEMINI_API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+    const d=await r.json(); if(!r.ok) throw Error(d.error?.message||r.status); return d.candidates?.[0]?.content?.parts?.map(p=>p.text).join("\n");
+  }
+  if(provider==="groq" && env.GROQ_API_KEY) return openAICompat("https://api.groq.com/openai/v1/chat/completions",env.GROQ_API_KEY,"llama-3.3-70b-versatile",prompt);
+  if(provider==="openrouter" && env.OPENROUTER_API_KEY) return openAICompat("https://openrouter.ai/api/v1/chat/completions",env.OPENROUTER_API_KEY,env.OPENROUTER_MODEL||"openai/gpt-4o-mini",prompt);
+  throw Error("Provider key not configured");
+}
+async function openAICompat(url,key,model,prompt) { const r=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"user",content:prompt}],temperature:0.25})}); const d=await r.json(); if(!r.ok) throw Error(d.error?.message||r.status); return d.choices?.[0]?.message?.content; }
+async function askVision(body,prompt,env) {
+  if(!env.GEMINI_API_KEY) throw Error("GEMINI_API_KEY is not configured");
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+env.GEMINI_API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:body.mime,data:body.data}}]}],generationConfig:{responseMimeType:"application/json"}})});
+  const d=await r.json(); if(!r.ok) throw Error(d.error?.message||r.status); return d.candidates?.[0]?.content?.parts?.map(p=>p.text).join("\n")||"{}";
+}
