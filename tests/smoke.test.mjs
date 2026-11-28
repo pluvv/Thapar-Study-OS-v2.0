@@ -43,3 +43,14 @@ test("Worker health is public but protected API routes fail closed",async()=>{
   const correct=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":"correct"},body:"{}"}),{APP_ACCESS_KEY:"correct"});
   assert.equal(correct.status,503);
 });
+
+test("Office extraction and interactive narrated lessons are present",()=>{
+  assert.match(html,/mammoth\.browser\.min\.js/);
+  assert.match(html,/jszip\/3\.10\.1/);
+  assert.match(html,/tesseract\.js@5\.1\.1/);
+  assert.ok(features.includes("extractOfficeText"));
+  assert.ok(features.includes("Tesseract.recognize"));
+  assert.ok(features.includes("speechSynthesis.speak"));
+  assert.ok(features.includes("'/api/lesson'"));
+  assert.ok(worker.includes('url.pathname === "/api/lesson"'));
+});
