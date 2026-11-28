@@ -144,3 +144,10 @@ test("extended modules recover from malformed local storage",()=>{
   assert.ok(features.includes("function readExtendedState()"));
   assert.ok(features.includes("catch{return {...D}}"));
 });
+
+test("stored workspace collections are normalized when local data has invalid shapes",()=>{
+  assert.ok(html.includes("for(const key of Object.keys(blank))if(!Array.isArray(state[key]))state[key]=[]"));
+  assert.ok(features.includes("for(const key of ['timetable','materials','messages','sync'])if(!Array.isArray(state[key]))state[key]=[]"));
+  assert.ok(features.includes("state.mastery={};"));
+  assert.ok(features.includes("state.settings=state.settings&&typeof state.settings==='object'&&!Array.isArray(state.settings)?"));
+});
