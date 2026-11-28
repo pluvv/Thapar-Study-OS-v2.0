@@ -18,6 +18,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Validate application JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('index.html').read_text()
+          scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
+          if not scripts:
+              raise SystemExit('No application script found')
+          Path('/tmp/study-os-app.js').write_text('\n'.join(scripts))
+          PY
+          node --check /tmp/study-os-app.js
       - uses: actions/configure-pages@v5
         with:
           enablement: true
