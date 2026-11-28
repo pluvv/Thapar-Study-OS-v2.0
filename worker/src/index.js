@@ -52,7 +52,7 @@ SOURCE NOTES: ${source}`;
     try { siteUrl=new URL(rawSite); } catch { return json({error:"Enter the exact HTTPS URL of your assigned Thapar Moodle site."},400); }
     const allowedHosts=["lms.thapar.edu","ada-lms.thapar.edu","murphy-lms.thapar.edu","ramanujan-lms.thapar.edu"];
     if(siteUrl.protocol!=="https:" || !allowedHosts.includes(siteUrl.hostname.toLowerCase()) || siteUrl.username || siteUrl.password || siteUrl.search || siteUrl.hash) return json({error:"For security, only HTTPS Thapar Moodle hosts are accepted. Use the exact LMS cluster assigned by your department."},400);
-    const base=siteUrl.origin+siteUrl.pathname.replace(/\\/+$/,"");
+    const base=siteUrl.origin+siteUrl.pathname.replace(/\/+$/,"");
     const call=(fn,params={})=>moodle(env,fn,params,base,token);
     try {
       const site = await call("core_webservice_get_site_info", {});
