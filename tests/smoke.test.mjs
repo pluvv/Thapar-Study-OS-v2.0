@@ -72,3 +72,30 @@ test("lesson interaction persists progress and can evaluate recall answers",()=>
   assert.ok(features.includes("checkLessonAnswer"));
   assert.ok(features.includes("speechSynthesis.speak"));
 });
+
+test("Worker handles malformed requests and unknown endpoints safely",async()=>{
+  const headers={"Content-Type":"application/json","X-App-Key":"correct"};
+  const malformed=await workerApp.fetch(new Request("https://worker.test/api/chat",{method:"POST",headers,body:"not-json"}),{APP_ACCESS_KEY:"correct"});
+  assert.equal(malformed.status,400);
+  const unknown=await workerApp.fetch(new Request("https://worker.test/api/not-a-route",{method:"POST",headers,body:"{}"}),{APP_ACCESS_KEY:"correct"});
+  assert.equal(unknown.status,404);
+  const getApi=await workerApp.fetch(new Request("https://worker.test/api/chat",{method:"GET",headers}),{APP_ACCESS_KEY:"correct"});
+  assert.equal(getApi.status,405);
+});
+
+test("Worker validates timetable extraction input and fails closed without Moodle secrets",async()=>{
+  const headers={"Content-Type":"application/json","X-App-Key":"correct"};
+  const noFile=await workerApp.fetch(new Request("https://worker.test/api/timetable-extract",{method:"POST",headers,body:"{}"}),{APP_ACCESS_KEY:"correct"});
+  assert.equal(noFile.status,400);
+  const noMoodle=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers,body:"{}"}),{APP_ACCESS_KEY:"correct"});
+  assert.equal(noMoodle.status,503);
+  const noProvider=await workerApp.fetch(new Request("https://worker.test/api/lesson",{method:"POST",headers,body:JSON.stringify({topic:"Binary trees"})}),{APP_ACCESS_KEY:"correct"});
+  assert.equal(noProvider.status,503);
+});
+
+test("Worker preflight advertises only the required app headers and methods",async()=>{
+  const response=await workerApp.fetch(new Request("https://worker.test/api/chat",{method:"OPTIONS"}),{});
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("Access-Control-Allow-Headers"),/X-App-Key/);
+  assert.match(response.headers.get("Access-Control-Allow-Methods"),/POST/);
+});
