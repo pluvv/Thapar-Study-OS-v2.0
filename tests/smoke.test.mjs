@@ -5,6 +5,7 @@ import workerApp from "../worker/src/index.js";
 const html=readFileSync("index.html","utf8");
 const features=readFileSync("features.js","utf8");
 const worker=readFileSync("worker/src/index.js","utf8");
+const sw=readFileSync("sw.js","utf8");
 test("main app shell includes core study views",()=>{
   for(const id of ["home","subjects","tasks","planner","focus","quiz","settings"]) assert.match(html,new RegExp('id="'+id+'"'));
 });
@@ -48,7 +49,8 @@ test("Office extraction and interactive narrated lessons are present",()=>{
   assert.match(html,/mammoth\.browser\.min\.js/);
   assert.match(html,/jszip\/3\.10\.1/);
   assert.match(html,/tesseract\.js@5\.1\.1/);
-  assert.ok(features.includes("extractOfficeText"));
+  assert.ok(features.includes("mammoth.extractRawText"));
+  assert.ok(features.includes("JSZip.loadAsync"));
   assert.ok(features.includes("Tesseract.recognize"));
   assert.ok(features.includes("speechSynthesis.speak"));
   assert.ok(features.includes("'/api/lesson'"));
