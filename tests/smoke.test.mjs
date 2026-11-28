@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import workerApp from "../worker/src/index.js";
 const html=readFileSync("index.html","utf8");
 const features=readFileSync("features.js","utf8");
 const worker=readFileSync("worker/src/index.js","utf8");
@@ -30,4 +31,15 @@ test("PDF import and Moodle-aware tutor are wired into the frontend",()=>{
   assert.ok(features.includes("extractPdfText"));
   assert.ok(features.includes("moodle:x.moodleData||null"));
   assert.ok(features.includes("thapar-ai-usage-count"));
+});
+
+test("Worker health is public but protected API routes fail closed",async()=>{
+  const health=await workerApp.fetch(new Request("https://worker.test/health"),{});
+  assert.equal(health.status,200);
+  const missing=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}),{});
+  assert.equal(missing.status,503);
+  const wrong=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":"wrong"},body:"{}"}),{APP_ACCESS_KEY:"correct"});
+  assert.equal(wrong.status,401);
+  const correct=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":"correct"},body:"{}"}),{APP_ACCESS_KEY:"correct"});
+  assert.equal(correct.status,503);
 });
