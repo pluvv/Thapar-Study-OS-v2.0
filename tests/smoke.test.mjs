@@ -83,12 +83,12 @@ test("Worker handles malformed requests and unknown endpoints safely",async()=>{
   assert.equal(getApi.status,405);
 });
 
-test("Worker validates timetable extraction input and fails closed without Moodle secrets",async()=>{
+test("Worker validates timetable extraction input and requires a per-user Moodle token",async()=>{
   const headers={"Content-Type":"application/json","X-App-Key":"correct"};
   const noFile=await workerApp.fetch(new Request("https://worker.test/api/timetable-extract",{method:"POST",headers,body:"{}"}),{APP_ACCESS_KEY:"correct"});
   assert.equal(noFile.status,400);
   const noMoodle=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers,body:"{}"}),{APP_ACCESS_KEY:"correct"});
-  assert.equal(noMoodle.status,503);
+  assert.equal(noMoodle.status,400);
   const noProvider=await workerApp.fetch(new Request("https://worker.test/api/lesson",{method:"POST",headers,body:JSON.stringify({topic:"Binary trees"})}),{APP_ACCESS_KEY:"correct"});
   assert.equal(noProvider.status,503);
 });
@@ -115,12 +115,12 @@ test("Worker handles malformed JSON, unsupported methods, and unknown routes saf
   assert.equal(unsupported.status,405);
 });
 
-test("Worker validates timetable input and fails closed when integrations are unconfigured",async()=>{
+test("Worker validates timetable input and validates integrations when unconfigured",async()=>{
   const headers={"Content-Type":"application/json","X-App-Key":"correct"};
   const noFile=await workerApp.fetch(new Request("https://worker.test/api/timetable-extract",{method:"POST",headers,body:"{}"}),{APP_ACCESS_KEY:"correct"});
   assert.equal(noFile.status,400);
   const noMoodle=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers,body:"{}"}),{APP_ACCESS_KEY:"correct"});
-  assert.equal(noMoodle.status,503);
+  assert.equal(noMoodle.status,400);
   const noProvider=await workerApp.fetch(new Request("https://worker.test/api/lesson",{method:"POST",headers,body:JSON.stringify({topic:"Binary trees"})}),{APP_ACCESS_KEY:"correct"});
   assert.equal(noProvider.status,503);
 });
