@@ -22,5 +22,5 @@ test("worker protects configured API routes and supports expanded Moodle modules
   assert.match(worker,/APP_ACCESS_KEY/);
   assert.match(worker,/X-App-Key/);
   for(const fn of ["core_enrol_get_users_courses","core_grades_get_grades","mod_quiz_get_user_attempts","mod_assign_get_submission_status","mod_forum_get_forum_discussions","core_course_get_contents"]) assert.ok(worker.includes(fn),fn);
-  assert.equal((worker.match(/url\.pathname === "\\/api\\/grade-answer"/g)||[]).length,1);
+  assert.equal(worker.split('url.pathname === "/api/grade-answer"').length-1,1);
 });
