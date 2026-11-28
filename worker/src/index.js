@@ -49,7 +49,7 @@ async function askVision(body,prompt,env) {
 }
 
 async function moodle(env, wsfunction, extra) {
-  const base=env.MOODLE_BASE_URL.replace(/\\/$/,"");
+  const base=env.MOODLE_BASE_URL.replace(/\/$/, "");
   const params=new URLSearchParams({wstoken:env.MOODLE_TOKEN,wsfunction,moodlewsrestformat:"json",...extra});
   const r=await fetch(base+"/webservice/rest/server.php?"+params.toString());
   const d=await r.json();
