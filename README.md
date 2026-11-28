@@ -22,7 +22,7 @@ A mobile-first, local-first study command centre for Thapar students. Static fro
 Open `index.html` in a modern browser, or serve the folder with any static server. The app uses localStorage; browser data is not automatically synced between devices.
 
 ## GitHub Pages
-Repository Settings → Pages → Build and deployment → Source: **GitHub Actions**. A repository owner must set this once; the connected GitHub integration cannot change the Pages setting. After that, the `Deploy to GitHub Pages` workflow deploys automatically on pushes to `main`, or can be run manually from Actions. The live URL is shown in the workflow's deployment summary.
+Repository Settings → Pages → Build and deployment → Source: **GitHub Actions**. A repository owner must set this once; GitHub denies the connected integration permission to enable Pages. After that, run the `Deploy to GitHub Pages` workflow manually from Actions whenever you want to publish. The live URL is shown in the workflow's deployment summary.
 
 ## Optional AI Worker deployment
 1. In GitHub repository Settings → Secrets and variables → Actions, add `CLOUDFLARE_API_TOKEN` (with Workers Scripts edit permission) and `CLOUDFLARE_ACCOUNT_ID`.
