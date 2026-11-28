@@ -151,3 +151,15 @@ test("stored workspace collections are normalized when local data has invalid sh
   assert.ok(features.includes("state.mastery={};"));
   assert.ok(features.includes("state.settings=state.settings&&typeof state.settings==='object'&&!Array.isArray(state.settings)?"));
 });
+
+test("Worker rejects malformed AI payload shapes and oversized content before provider calls",async()=>{
+  const headers={"Content-Type":"application/json","X-App-Key":"correct"};
+  const call=(path,body)=>workerApp.fetch(new Request("https://worker.test"+path,{method:"POST",headers,body:JSON.stringify(body)}),{APP_ACCESS_KEY:"correct"});
+  assert.equal((await call("/api/chat",{message:""})).status,400);
+  assert.equal((await call("/api/chat",{message:"hello",context:{title:"bad"}})).status,400);
+  assert.equal((await call("/api/grade-answer",{answer:""})).status,400);
+  assert.equal((await call("/api/lesson",{topic:""})).status,400);
+  assert.equal((await call("/api/timetable-extract",{data:"abc",mime:"text/plain"})).status,400);
+  assert.equal((await call("/api/chat",{message:"x".repeat(12001)})).status,413);
+  assert.equal((await call("/api/lesson",{topic:"Graphs",context:[{title:"notes",text:"x".repeat(100)}]})).status,503);
+});
