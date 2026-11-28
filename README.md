@@ -16,7 +16,7 @@ A mobile-first, local-first study command centre for Thapar students. Static fro
 - AI tutor with Gemini primary / Groq / OpenRouter fallback through a Worker; the tutor can use saved materials, tasks, timetable, mastery and synced Moodle data as context. Interactive lessons generate progressive sections, worked examples, recall checks, answer feedback and browser speech narration; last lesson progress is saved locally.
 - Self-reported topic mastery tracker and revision priority list.
 - Moodle integration tiers: Web Service API (requires institution-enabled service/token), calendar URL (CORS permitting), manual ICS import.
-- Timetable ICS export, full JSON backup/restore for planner and extended study data (sensitive access/calendar keys are excluded).
+- Timetable ICS export, full JSON backup/restore for planner and extended study data (sensitive access/calendar keys are excluded). Core and extended local state now recover to safe defaults if stored JSON is malformed; backup restore validates the expected collection shapes before replacing workspace data.
 
 ## Run locally
 Open `index.html` in a modern browser, or serve the folder with any static server. The app uses localStorage; browser data is not automatically synced between devices.
