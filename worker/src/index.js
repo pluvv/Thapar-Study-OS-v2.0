@@ -1,4 +1,4 @@
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-App-Key", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (data, status=200) => new Response(JSON.stringify(data), {status, headers:{...cors,"Content-Type":"application/json"}});
 export default { async fetch(req, env) {
   if (req.method === "OPTIONS") return new Response(null,{headers:cors});
