@@ -53,16 +53,18 @@ export default { async fetch(req, env) {
         assignmentStatuses.push({assignmentid:assignment.id,courseid:course.id,status});
       }
       const quizAttempts=[];
-      for (const quiz of Array.isArray(quizzes)?quizzes:[]) {
+      const quizList=Array.isArray(quizzes)?quizzes:(quizzes?.quizzes||[]);
+      for (const quiz of quizList) {
         const attempts=await optional("quiz attempts "+quiz.id,()=>moodle(env,"mod_quiz_get_user_attempts",{quizid:quiz.id,userid:site.userid,status:"all",includepreviews:0}));
         quizAttempts.push({quizid:quiz.id,attempts});
       }
-      const forumDiscussions=[];
-      for (const detail of courseDetails) for (const forum of detail.forums||[]) {
+      const forumDiscussions=[],announcements=[];
+      for (const detail of courseDetails) for (const forum of (Array.isArray(detail.forums)?detail.forums:(detail.forums?.forums||[]))) {
         const discussions=await optional("forum discussions "+forum.id,()=>moodle(env,"mod_forum_get_forum_discussions",{forumid:forum.id}));
         forumDiscussions.push({forumid:forum.id,discussions});
+        if (forum.type === "news" || forum.type === "announcements") announcements.push({forumid:forum.id,discussions});
       }
-      return json({site:{fullname:site.fullname,username:site.username,userid:site.userid},courses,assignments,assignmentStatuses,events,quizzes,quizAttempts,courseDetails,forumDiscussions,optionalErrors});
+      return json({site:{fullname:site.fullname,username:site.username,userid:site.userid},courses,assignments,assignmentStatuses,events,quizzes,quizAttempts,courseDetails,forumDiscussions,announcements,optionalErrors});
     } catch(e) { return json({error:"Moodle sync failed",details:e.message},502); }
   }
   if (url.pathname === "/api/timetable-extract") {
