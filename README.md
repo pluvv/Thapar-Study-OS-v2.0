@@ -40,7 +40,7 @@ API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend
 - Tier 3: Manual ICS upload imports event summaries and dates locally. This does not import grades, files or quiz attempts.
 
 ## Limitations / safety
-- Office document text extraction is not implemented; use PDF, TXT or Markdown. PDF text extraction runs locally in the browser; scanned/image-only PDFs may require OCR and can produce little or no text.
+- DOCX and PPTX text extraction is supported locally in the browser through Mammoth and JSZip; PDF text extraction uses PDF.js. TXT and Markdown imports are supported directly. Scanned/image-only PDFs and images can use best-effort English OCR through Tesseract and may produce incomplete text.
 - AI features require a deployed Worker and user-supplied provider keys. Provider fallback only occurs among configured keys.
 - Timetable OCR is best-effort and must be checked against the original timetable.
 - Moodle endpoints, API permissions, and token availability are institution-controlled and must be confirmed; do not paste campus passwords into this app.
