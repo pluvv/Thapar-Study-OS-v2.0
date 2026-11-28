@@ -13,6 +13,17 @@ export default { async fetch(req, env) {
     for (const p of order) { try { const reply=await ask(p,prompt,env); if(reply) return json({reply,provider:p}); } catch(e) { errors.push(p+": "+e.message); } }
     return json({error:"All configured AI providers failed",details:errors},503);
   }
+  if (url.pathname === "/api/moodle-sync") {
+    if (!env.MOODLE_BASE_URL || !env.MOODLE_TOKEN) return json({error:"MOODLE_BASE_URL and MOODLE_TOKEN Worker secrets are required"},503);
+    try {
+      const site = await moodle(env, "core_webservice_get_site_info", {});
+      const courses = await moodle(env, "core_course_get_courses", {});
+      const courseIds = (courses||[]).map(c=>c.id).filter(Boolean);
+      const assignments = courseIds.length ? await moodle(env, "mod_assign_get_assignments", { "courseids[0]": courseIds[0] }) : {courses:[]};
+      const events = await moodle(env, "core_calendar_get_calendar_events", { "options[userevents]": 1, "options[siteevents]": 1 });
+      return json({site:{fullname:site.fullname,username:site.username,userid:site.userid},courses,assignments,events});
+    } catch(e) { return json({error:"Moodle sync failed",details:e.message},502); }
+  }
   if (url.pathname === "/api/timetable-extract") {
     if (!body.data || !body.mime) return json({error:"File data and MIME type required"},400);
     const prompt='Extract the weekly university timetable from this image. Return ONLY strict JSON: {"rows":[{"day":"Monday","start":"09:00","end":"10:00","subject":"...","type":"Lecture","room":"..."}]}. Use 24-hour HH:MM, valid weekday names, no invented entries. If unreadable omit it.';
@@ -35,4 +46,13 @@ async function askVision(body,prompt,env) {
   if(!env.GEMINI_API_KEY) throw Error("GEMINI_API_KEY is not configured");
   const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+env.GEMINI_API_KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:body.mime,data:body.data}}]}],generationConfig:{responseMimeType:"application/json"}})});
   const d=await r.json(); if(!r.ok) throw Error(d.error?.message||r.status); return d.candidates?.[0]?.content?.parts?.map(p=>p.text).join("\n")||"{}";
+}
+
+async function moodle(env, wsfunction, extra) {
+  const base=env.MOODLE_BASE_URL.replace(/\\/$/,"");
+  const params=new URLSearchParams({wstoken:env.MOODLE_TOKEN,wsfunction,moodlewsrestformat:"json",...extra});
+  const r=await fetch(base+"/webservice/rest/server.php?"+params.toString());
+  const d=await r.json();
+  if(!r.ok || d.exception) throw Error(d.message||d.errorcode||r.status);
+  return d;
 }
