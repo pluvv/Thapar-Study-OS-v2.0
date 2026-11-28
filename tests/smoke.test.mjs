@@ -139,3 +139,8 @@ test("core state recovers from corrupted storage and backup imports validate col
   assert.ok(html.includes("Invalid '+key+' data"));
   assert.ok(html.includes("appAccessKey:'',moodleCalendar:''"));
 });
+
+test("extended modules recover from malformed local storage",()=>{
+  assert.ok(features.includes("function readExtendedState()"));
+  assert.ok(features.includes("catch{return {...D}}"));
+});
