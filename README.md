@@ -8,6 +8,9 @@ A mobile-first, local-first study command centre for Thapar students. Static fro
 - Weekly recurring timetable editor with overlap validation.
 - Pomodoro timer and completed-session log.
 - Active recall prompts from pasted notes.
+- Typed, browser voice-dictated and TXT/Markdown uploaded-answer practice with AI feedback through the Worker.
+- Browser due-date notifications while the app tab remains open.
+- PWA manifest and service-worker cache for basic offline app-shell access.
 - Timetable image/PDF upload flow through Gemini vision Worker; extracted rows require manual review before acceptance.
 - Material library for pasted notes and TXT/Markdown imports.
 - AI tutor with Gemini primary / Groq / OpenRouter fallback through a Worker; local study-helper fallback when Worker is not configured.
@@ -29,7 +32,7 @@ Repository Settings → Pages → Build and deployment → Source: **GitHub Acti
 5. Add Worker secrets `MOODLE_BASE_URL` and `MOODLE_TOKEN` only if Tier 1 Moodle access has been approved and enabled by TIET.
 6. In the app's Integrations tab, enter the Worker URL and preferred provider.
 
-API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend JS, GitHub commits, or screenshots. The included Worker supports chat and Gemini timetable extraction. It does not yet implement Moodle API calls.
+API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend JS, GitHub commits, or screenshots. The included Worker supports chat, answer feedback, Gemini timetable extraction, and a Moodle sync endpoint for site identity, courses, assignments and calendar events.
 
 ## Moodle integration tiers
 - Tier 1: Moodle Web Service API can expose courses, events, assignments/submission state, quizzes, grades, forums, files and announcements only when the institution enables the required functions and grants a token. The optional Worker implements a Tier 1 sync endpoint for site identity, courses, assignments and calendar events, using `MOODLE_BASE_URL` and `MOODLE_TOKEN` Worker secrets. Moodle function availability varies by site; unsupported functions return an error. Quiz attempts, grades, forums, files and announcements still need site-specific API expansion.
@@ -42,4 +45,4 @@ API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend
 - Timetable OCR is best-effort and must be checked against the original timetable.
 - Moodle endpoints, API permissions, and token availability are institution-controlled and must be confirmed; do not paste campus passwords into this app.
 - Mastery scores are self-reported. The planner is deterministic and advisory, not a guarantee of optimal scheduling.
-- Background notifications while the browser is closed, automatic PDF/Office material extraction, full adaptive narrated lessons, and a complete Moodle dataset sync for quizzes/grades/forums/files/announcements are not yet implemented. Voice dictation depends on browser speech-recognition support.
+- Background notifications while the browser is closed, automatic PDF/Office material extraction, full adaptive narrated lessons, and a complete Moodle dataset sync for quiz attempts/grades/forums/files/announcements are not yet implemented. Voice dictation depends on browser speech-recognition support.
