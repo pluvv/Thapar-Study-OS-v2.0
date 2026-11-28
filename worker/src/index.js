@@ -4,7 +4,7 @@ export default { async fetch(req, env) {
   if (req.method === "OPTIONS") return new Response(null,{headers:cors});
   const url = new URL(req.url);
   if (url.pathname === "/health") return json({ok:true,service:"Thapar Study OS Worker"});
-  if (url.pathname.startsWith("/api/") && env.APP_ACCESS_KEY && req.headers.get("X-App-Key") !== env.APP_ACCESS_KEY) return json({error:"Unauthorized. Configure the app access key in Integrations."},401);
+  if (url.pathname.startsWith("/api/") && (!env.APP_ACCESS_KEY || req.headers.get("X-App-Key") !== env.APP_ACCESS_KEY)) return json({error:env.APP_ACCESS_KEY ? "Unauthorized. Check the app access key in Integrations." : "Worker is locked until APP_ACCESS_KEY is configured as a secret."},env.APP_ACCESS_KEY ? 401 : 503);
   if (req.method !== "POST") return json({error:"POST required"},405);
   let body; try { body = await req.json(); } catch { return json({error:"Invalid JSON"},400); }
   if (url.pathname === "/api/chat") {
