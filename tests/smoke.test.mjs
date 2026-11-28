@@ -99,3 +99,8 @@ test("Worker preflight advertises only the required app headers and methods",asy
   assert.match(response.headers.get("Access-Control-Allow-Headers"),/X-App-Key/);
   assert.match(response.headers.get("Access-Control-Allow-Methods"),/POST/);
 });
+
+test("answer practice upload accepts the same document formats it can extract",()=>{
+  assert.ok(features.includes('accept=\\\\".txt,.md,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp\\\\"'));
+  assert.ok(features.includes("$('#answerText').value=await extractMaterial(f)"));
+});
