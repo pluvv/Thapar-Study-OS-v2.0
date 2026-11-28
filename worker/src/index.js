@@ -33,7 +33,8 @@ export default { async fetch(req, env) {
       const site = await moodle(env, "core_webservice_get_site_info", {});
       const courses = await moodle(env, "core_course_get_courses", {});
       const courseIds = (courses||[]).map(c=>c.id).filter(Boolean);
-      const assignments = courseIds.length ? await moodle(env, "mod_assign_get_assignments", { "courseids[0]": courseIds[0] }) : {courses:[]};
+      const assignmentParams = Object.fromEntries(courseIds.map((id,i)=>["courseids["+i+"]",id]));
+      const assignments = courseIds.length ? await moodle(env, "mod_assign_get_assignments", assignmentParams) : {courses:[]};
       const events = await moodle(env, "core_calendar_get_calendar_events", { "options[userevents]": 1, "options[siteevents]": 1 });
       return json({site:{fullname:site.fullname,username:site.username,userid:site.userid},courses,assignments,events});
     } catch(e) { return json({error:"Moodle sync failed",details:e.message},502); }
