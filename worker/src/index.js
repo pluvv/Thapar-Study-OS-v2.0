@@ -20,6 +20,13 @@ export default { async fetch(req, env) {
     for (const p of order) { try { const reply=await ask(p,prompt,env); if(reply) return json({feedback:reply,provider:p}); } catch(e) { errors.push(p+": "+e.message); } }
     return json({error:"All configured AI providers failed",details:errors},503);
   }
+  if (url.pathname === "/api/grade-answer") {
+    const prompt = "Evaluate this university student's answer. Give a score out of 10, identify correct points, missing concepts, and one improvement. Be constructive.\\nQUESTION: "+(body.question||"Assess the response for correctness and clarity.")+"\\nEXPECTED POINTS: "+(body.expected||"Use standard subject knowledge.")+"\\nSTUDENT ANSWER: "+(body.answer||"");
+    const order = body.provider === "groq" ? ["groq","openrouter","gemini"] : body.provider === "openrouter" ? ["openrouter","gemini","groq"] : ["gemini","groq","openrouter"];
+    const errors=[];
+    for (const p of order) { try { const reply=await ask(p,prompt,env); if(reply) return json({feedback:reply,provider:p}); } catch(e) { errors.push(p+": "+e.message); } }
+    return json({error:"All configured AI providers failed",details:errors},503);
+  }
   if (url.pathname === "/api/moodle-sync") {
     if (!env.MOODLE_BASE_URL || !env.MOODLE_TOKEN) return json({error:"MOODLE_BASE_URL and MOODLE_TOKEN Worker secrets are required"},503);
     try {
