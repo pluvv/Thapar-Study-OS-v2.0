@@ -1,24 +1,18 @@
-name: Deploy Thapar Study OS
+name: Validate Study OS
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  deploy:
+  validate:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Validate application JavaScript
+      - name: Validate JavaScript
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -26,13 +20,15 @@ jobs:
           html = Path('index.html').read_text()
           scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
           if not scripts:
-              raise SystemExit('No application script found')
+              raise SystemExit('No inline application script found')
           Path('/tmp/study-os-app.js').write_text('\n'.join(scripts))
           PY
           node --check /tmp/study-os-app.js
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          node --check features.js
+          node --check worker/src/index.js
+      - name: Verify required app files
+        run: |
+          test -s index.html
+          test -s styles.css || true
+          test -s features.js
+          test -s worker/src/index.js
