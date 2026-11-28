@@ -26,6 +26,7 @@ jobs:
           node --check /tmp/study-os-app.js
           node --check features.js
           node --check worker/src/index.js
+          node --test tests/*.test.mjs
       - name: Verify required app files
         run: |
           test -s index.html
