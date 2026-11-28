@@ -38,4 +38,4 @@ $('#makeQuiz').onclick=()=>{let words=$('#quizNotes').value.split(/[.!?\n]/).map
 function backup(){let a=document.createElement('a'),blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='thapar-study-os-backup.json';a.click();URL.revokeObjectURL(a.href)}$('#export').onclick=$('#export2').onclick=backup;$('#restore').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());db={...blank,...d};save();toast('Backup restored')}catch{toast('Invalid backup file')}};
 $('#clearData').onclick=()=>{if(confirm('Delete all Study OS data from this browser?')){db={...blank};save();toast('Local data cleared')}};
 render();showClock();
-</script></body></html>
+</script><script src="features.js"></script></body></html>
