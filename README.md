@@ -22,7 +22,7 @@ A mobile-first, local-first study command centre for Thapar students. Static fro
 Open `index.html` in a modern browser, or serve the folder with any static server. The app uses localStorage; browser data is not automatically synced between devices.
 
 ## GitHub Pages
-Repository Settings → Pages → Build and deployment → Source: **GitHub Actions**. The workflow validates JavaScript and publishes the root directory. GitHub's connected app currently lacks permission to create/enable the Pages site; a repository owner must set the source once. After that, Actions can deploy on every push to main.
+Repository Settings → Pages → Build and deployment → Source: **GitHub Actions**. The `Validate Study OS` workflow checks JavaScript and smoke tests on each push. The separate `Deploy to GitHub Pages` workflow is manual. GitHub's connected app cannot enable the Pages site because GitHub denies the connected integration permission; a repository owner must set Source to **GitHub Actions** once, then run the deployment workflow from the Actions tab.
 
 ## Optional AI Worker setup
 1. Install Wrangler and authenticate with Cloudflare.
