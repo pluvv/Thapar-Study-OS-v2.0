@@ -131,3 +131,11 @@ test("Worker preflight supports app authentication header",async()=>{
   assert.match(response.headers.get("Access-Control-Allow-Headers"),/X-App-Key/);
   assert.match(response.headers.get("Access-Control-Allow-Methods"),/POST/);
 });
+
+test("core state recovers from corrupted storage and backup imports validate collection shapes",()=>{
+  assert.ok(html.includes("function readStoredState()"));
+  assert.ok(html.includes("catch{return {...blank}}"));
+  assert.ok(html.includes("Invalid backup structure"));
+  assert.ok(html.includes("Invalid '+key+' data"));
+  assert.ok(html.includes("appAccessKey:'',moodleCalendar:''"));
+});
