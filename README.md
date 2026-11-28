@@ -22,15 +22,16 @@ A mobile-first, local-first study command centre for Thapar students. Static fro
 Open `index.html` in a modern browser, or serve the folder with any static server. The app uses localStorage; browser data is not automatically synced between devices.
 
 ## GitHub Pages
-Repository Settings → Pages → Build and deployment → Source: **GitHub Actions**. The `Validate Study OS` workflow checks JavaScript and smoke tests on each push. The separate `Deploy to GitHub Pages` workflow is manual. GitHub's connected app cannot enable the Pages site because GitHub denies the connected integration permission; a repository owner must set Source to **GitHub Actions** once, then run the deployment workflow from the Actions tab.
+Repository Settings → Pages → Build and deployment → Source: **GitHub Actions**. A repository owner must set this once; the connected GitHub integration cannot change the Pages setting. After that, the `Deploy to GitHub Pages` workflow deploys automatically on pushes to `main`, or can be run manually from Actions. The live URL is shown in the workflow's deployment summary.
 
-## Optional AI Worker setup
-1. Install Wrangler and authenticate with Cloudflare.
-2. From `worker/`, run `wrangler deploy`.
-3. Add secrets: `wrangler secret put APP_ACCESS_KEY` (required; choose a long random value), `wrangler secret put GEMINI_API_KEY`, optionally `GROQ_API_KEY`, `OPENROUTER_API_KEY`.
-4. Set optional `OPENROUTER_MODEL` as a Worker variable.
-5. Add Worker secrets `MOODLE_BASE_URL` and `MOODLE_TOKEN` only if Tier 1 Moodle access has been approved and enabled by TIET.
-6. In the app's Integrations tab, enter the Worker URL, the same app access key and preferred provider. The Worker fails closed until the access key is configured.
+## Optional AI Worker deployment
+1. In GitHub repository Settings → Secrets and variables → Actions, add `CLOUDFLARE_API_TOKEN` (with Workers Scripts edit permission) and `CLOUDFLARE_ACCOUNT_ID`.
+2. Open Actions → **Deploy Cloudflare Worker** → Run workflow. This deploys the Worker defined in `worker/wrangler.toml`.
+3. In the Cloudflare dashboard, open the deployed Worker → Settings → Variables and Secrets. Add `APP_ACCESS_KEY` (required; choose a long random value) and `GEMINI_API_KEY`; optionally add `GROQ_API_KEY` and `OPENROUTER_API_KEY` as secrets. Set `OPENROUTER_MODEL` as a variable if needed.
+4. Add `MOODLE_BASE_URL` and `MOODLE_TOKEN` as Worker secrets only if Tier 1 Moodle access has been approved and enabled by TIET.
+5. In the app's Integrations tab, enter the deployed Worker URL, the same app access key and preferred provider. The Worker fails closed until the access key is configured.
+
+The Worker deployment workflow only deploys code; it does not create or expose provider secrets. Keep all keys in Cloudflare secrets, never in frontend files or Git commits.
 
 API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend JS, GitHub commits, or screenshots. The included Worker supports chat, answer feedback, Gemini timetable extraction, and Moodle sync for the current user's courses, assignments and due dates, assignment submission status, calendar events, quizzes and attempts, course contents/files metadata, grades, forums and discussions where the Moodle service token has the required functions. Unsupported functions are returned as partial-sync errors. Set `APP_ACCESS_KEY` as a Worker secret; API routes reject requests when it is missing or incorrect. The app displays a local request counter (not provider token billing).
 
