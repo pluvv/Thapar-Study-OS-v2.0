@@ -24,3 +24,10 @@ test("worker protects configured API routes and supports expanded Moodle modules
   for(const fn of ["core_enrol_get_users_courses","gradereport_user_get_grade_items","mod_quiz_get_user_attempts","mod_assign_get_submission_status","mod_forum_get_forum_discussions","core_course_get_contents"]) assert.ok(worker.includes(fn),fn);
   assert.equal(worker.split('url.pathname === "/api/grade-answer"').length-1,1);
 });
+
+test("PDF import and Moodle-aware tutor are wired into the frontend",()=>{
+  assert.match(html,/pdf\.js\/3\.11\.174/);
+  assert.ok(features.includes("extractPdfText"));
+  assert.ok(features.includes("moodle:x.moodleData||null"));
+  assert.ok(features.includes("thapar-ai-usage-count"));
+});
