@@ -26,7 +26,8 @@ Repository Settings → Pages → Build and deployment → Source: **GitHub Acti
 2. From `worker/`, run `wrangler deploy`.
 3. Add secrets: `wrangler secret put GEMINI_API_KEY`, optionally `GROQ_API_KEY`, `OPENROUTER_API_KEY`.
 4. Set optional `OPENROUTER_MODEL` as a Worker variable.
-5. In the app's Integrations tab, enter the Worker URL and preferred provider.
+5. Add Worker secrets `MOODLE_BASE_URL` and `MOODLE_TOKEN` only if Tier 1 Moodle access has been approved and enabled by TIET.
+6. In the app's Integrations tab, enter the Worker URL and preferred provider.
 
 API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend JS, GitHub commits, or screenshots. The included Worker supports chat and Gemini timetable extraction. It does not yet implement Moodle API calls.
 
@@ -41,4 +42,4 @@ API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend
 - Timetable OCR is best-effort and must be checked against the original timetable.
 - Moodle endpoints, API permissions, and token availability are institution-controlled and must be confirmed; do not paste campus passwords into this app.
 - Mastery scores are self-reported. The planner is deterministic and advisory, not a guarantee of optimal scheduling.
-- Browser notifications, background reminders, voice answer assessment, and full adaptive narrated lessons are not yet implemented.
+- Background notifications while the browser is closed, automatic PDF/Office material extraction, full adaptive narrated lessons, and a complete Moodle dataset sync for quizzes/grades/forums/files/announcements are not yet implemented. Voice dictation depends on browser speech-recognition support.
