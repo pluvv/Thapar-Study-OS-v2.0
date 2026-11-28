@@ -54,3 +54,19 @@ test("Office extraction and interactive narrated lessons are present",()=>{
   assert.ok(features.includes("'/api/lesson'"));
   assert.ok(worker.includes('url.pathname === "/api/lesson"'));
 });
+
+test("Moodle sync exposes announcements and robust quiz response handling",()=>{
+  assert.ok(worker.includes("announcements"));
+  assert.ok(worker.includes("const quizList=Array.isArray(quizzes)?quizzes:(quizzes?.quizzes||[])"));
+});
+test("background reminders use IndexedDB and periodic sync",()=>{
+  assert.match(html,/study-os-reminders/);
+  assert.ok(html.includes("mirrorTasksForWorker"));
+  assert.ok(sw.includes('event.tag==="study-os-deadlines"'));
+  assert.ok(sw.includes("showNotification"));
+});
+test("lesson interaction persists progress and can evaluate recall answers",()=>{
+  assert.ok(features.includes("x.lastLesson=activeLesson"));
+  assert.ok(features.includes("checkLessonAnswer"));
+  assert.ok(features.includes("speechSynthesis.speak"));
+});
