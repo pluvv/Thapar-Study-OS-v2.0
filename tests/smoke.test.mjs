@@ -42,7 +42,7 @@ test("Worker health is public but protected API routes fail closed",async()=>{
   const wrong=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":"wrong"},body:"{}"}),{APP_ACCESS_KEY:"correct"});
   assert.equal(wrong.status,401);
   const correct=await workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":"correct"},body:"{}"}),{APP_ACCESS_KEY:"correct"});
-  assert.equal(correct.status,503);
+  assert.equal(correct.status,400);
 });
 
 test("Office extraction and interactive narrated lessons are present",()=>{
@@ -162,4 +162,18 @@ test("Worker rejects malformed AI payload shapes and oversized content before pr
   assert.equal((await call("/api/timetable-extract",{data:"abc",mime:"text/plain"})).status,400);
   assert.equal((await call("/api/chat",{message:"x".repeat(12001)})).status,413);
   assert.equal((await call("/api/lesson",{topic:"Graphs",context:[{title:"notes",text:"x".repeat(100)}]})).status,503);
+});
+
+test("Moodle API uses a per-student token and rejects non-Thapar endpoints before network access",async()=>{
+  const headers={"Content-Type":"application/json","X-App-Key":"correct"};
+  const call=body=>workerApp.fetch(new Request("https://worker.test/api/moodle-sync",{method:"POST",headers,body:JSON.stringify(body)}),{APP_ACCESS_KEY:"correct"});
+  assert.equal((await call({})).status,400);
+  assert.equal((await call({siteUrl:"http://lms.thapar.edu/moodle",token:"abc123"})).status,400);
+  assert.equal((await call({siteUrl:"https://attacker.example/moodle",token:"abc123"})).status,400);
+  assert.equal((await call({siteUrl:"https://user@lms.thapar.edu/moodle",token:"abc123"})).status,400);
+});
+test("Moodle token is session-only in the frontend and never described as a Worker-wide secret",()=>{
+  assert.ok(features.includes("sessionStorage.setItem('thapar-moodle-token'"));
+  assert.ok(features.includes('id="moodleToken"'));
+  assert.doesNotMatch(features,/MOODLE_BASE_URL and MOODLE_TOKEN configured as Cloudflare Worker secrets/);
 });
