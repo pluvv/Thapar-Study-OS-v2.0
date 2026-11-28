@@ -12,8 +12,8 @@ A mobile-first, local-first study command centre for Thapar students. Static fro
 - Browser due-date notifications while the app tab remains open.
 - PWA manifest and service-worker cache for basic offline app-shell access.
 - Timetable image/PDF upload flow through Gemini vision Worker; extracted rows require manual review before acceptance.
-- Material library for pasted notes and TXT/Markdown imports.
-- AI tutor with Gemini primary / Groq / OpenRouter fallback through a Worker; local study-helper fallback when Worker is not configured.
+- Material library for pasted notes and PDF/TXT/Markdown imports; PDF text is extracted locally in the browser with a pinned PDF.js build.
+- AI tutor with Gemini primary / Groq / OpenRouter fallback through a Worker; the tutor can use saved materials, tasks, timetable, mastery and synced Moodle data as context; local study-helper fallback when Worker is not configured.
 - Self-reported topic mastery tracker and revision priority list.
 - Moodle integration tiers: Web Service API (requires institution-enabled service/token), calendar URL (CORS permitting), manual ICS import.
 - Timetable ICS export, full JSON backup/restore for planner and extended study data (sensitive access/calendar keys are excluded).
@@ -40,7 +40,7 @@ API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend
 - Tier 3: Manual ICS upload imports event summaries and dates locally. This does not import grades, files or quiz attempts.
 
 ## Limitations / safety
-- PDF/Office document text extraction is not implemented in the browser; paste extracted text or use TXT/Markdown for now.
+- Office document text extraction is not implemented; use PDF, TXT or Markdown. PDF text extraction runs locally in the browser; scanned/image-only PDFs may require OCR and can produce little or no text.
 - AI features require a deployed Worker and user-supplied provider keys. Provider fallback only occurs among configured keys.
 - Timetable OCR is best-effort and must be checked against the original timetable.
 - Moodle endpoints, API permissions, and token availability are institution-controlled and must be confirmed; do not paste campus passwords into this app.
