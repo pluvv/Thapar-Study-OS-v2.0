@@ -36,7 +36,7 @@ export default { async fetch(req, env) {
       const courseDetails = await Promise.all(courseIds.map(async courseid => ({
         courseid,
         contents: await optional("course contents "+courseid,()=>moodle(env,"core_course_get_contents",{courseid})),
-        grades: await optional("grades "+courseid,()=>moodle(env,"core_grades_get_grades",{courseid,"userids[0]":site.userid})),
+        grades: await optional("grades "+courseid,()=>moodle(env,"gradereport_user_get_grade_items",{courseid,userid:site.userid})),
         forums: await optional("forums "+courseid,()=>moodle(env,"mod_forum_get_forums_by_courses",{"courseids[0]":courseid}))
       })));
       const assignmentStatuses=[];
