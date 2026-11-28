@@ -4,6 +4,7 @@ export default { async fetch(req, env) {
   if (req.method === "OPTIONS") return new Response(null,{headers:cors});
   const url = new URL(req.url);
   if (url.pathname === "/health") return json({ok:true,service:"Thapar Study OS Worker"});
+  if (url.pathname.startsWith("/api/") && env.APP_ACCESS_KEY && req.headers.get("X-App-Key") !== env.APP_ACCESS_KEY) return json({error:"Unauthorized. Configure the app access key in Integrations."},401);
   if (req.method !== "POST") return json({error:"POST required"},405);
   let body; try { body = await req.json(); } catch { return json({error:"Invalid JSON"},400); }
   if (url.pathname === "/api/chat") {
@@ -20,23 +21,40 @@ export default { async fetch(req, env) {
     for (const p of order) { try { const reply=await ask(p,prompt,env); if(reply) return json({feedback:reply,provider:p}); } catch(e) { errors.push(p+": "+e.message); } }
     return json({error:"All configured AI providers failed",details:errors},503);
   }
-  if (url.pathname === "/api/grade-answer") {
-    const prompt = "Evaluate this university student's answer. Give a score out of 10, identify correct points, missing concepts, and one improvement. Be constructive.\\nQUESTION: "+(body.question||"Assess the response for correctness and clarity.")+"\\nEXPECTED POINTS: "+(body.expected||"Use standard subject knowledge.")+"\\nSTUDENT ANSWER: "+(body.answer||"");
-    const order = body.provider === "groq" ? ["groq","openrouter","gemini"] : body.provider === "openrouter" ? ["openrouter","gemini","groq"] : ["gemini","groq","openrouter"];
-    const errors=[];
-    for (const p of order) { try { const reply=await ask(p,prompt,env); if(reply) return json({feedback:reply,provider:p}); } catch(e) { errors.push(p+": "+e.message); } }
-    return json({error:"All configured AI providers failed",details:errors},503);
-  }
   if (url.pathname === "/api/moodle-sync") {
     if (!env.MOODLE_BASE_URL || !env.MOODLE_TOKEN) return json({error:"MOODLE_BASE_URL and MOODLE_TOKEN Worker secrets are required"},503);
     try {
       const site = await moodle(env, "core_webservice_get_site_info", {});
-      const courses = await moodle(env, "core_course_get_courses", {});
+      const courses = await moodle(env, "core_enrol_get_users_courses", {userid:site.userid});
       const courseIds = (courses||[]).map(c=>c.id).filter(Boolean);
       const assignmentParams = Object.fromEntries(courseIds.map((id,i)=>["courseids["+i+"]",id]));
       const assignments = courseIds.length ? await moodle(env, "mod_assign_get_assignments", assignmentParams) : {courses:[]};
       const events = await moodle(env, "core_calendar_get_calendar_events", { "options[userevents]": 1, "options[siteevents]": 1 });
-      return json({site:{fullname:site.fullname,username:site.username,userid:site.userid},courses,assignments,events});
+      const optionalErrors=[];
+      const optional = async (label, fn) => { try { return await fn(); } catch(e) { optionalErrors.push({module:label,error:e.message}); return null; } };
+      const quizzes = courseIds.length ? await optional("quizzes",()=>moodle(env,"mod_quiz_get_quizzes_by_courses",assignmentParams)) : [];
+      const courseDetails = await Promise.all(courseIds.map(async courseid => ({
+        courseid,
+        contents: await optional("course contents "+courseid,()=>moodle(env,"core_course_get_contents",{courseid})),
+        grades: await optional("grades "+courseid,()=>moodle(env,"core_grades_get_grades",{courseid,"userids[0]":site.userid})),
+        forums: await optional("forums "+courseid,()=>moodle(env,"mod_forum_get_forums_by_courses",{"courseids[0]":courseid}))
+      })));
+      const assignmentStatuses=[];
+      for (const course of assignments.courses||[]) for (const assignment of course.assignments||[]) {
+        const status=await optional("assignment status "+assignment.id,()=>moodle(env,"mod_assign_get_submission_status",{assignid:assignment.id,userid:site.userid}));
+        assignmentStatuses.push({assignmentid:assignment.id,courseid:course.id,status});
+      }
+      const quizAttempts=[];
+      for (const quiz of Array.isArray(quizzes)?quizzes:[]) {
+        const attempts=await optional("quiz attempts "+quiz.id,()=>moodle(env,"mod_quiz_get_user_attempts",{quizid:quiz.id,userid:site.userid,status:"all",includepreviews:0}));
+        quizAttempts.push({quizid:quiz.id,attempts});
+      }
+      const forumDiscussions=[];
+      for (const detail of courseDetails) for (const forum of detail.forums||[]) {
+        const discussions=await optional("forum discussions "+forum.id,()=>moodle(env,"mod_forum_get_forum_discussions",{forumid:forum.id}));
+        forumDiscussions.push({forumid:forum.id,discussions});
+      }
+      return json({site:{fullname:site.fullname,username:site.username,userid:site.userid},courses,assignments,assignmentStatuses,events,quizzes,quizAttempts,courseDetails,forumDiscussions,optionalErrors});
     } catch(e) { return json({error:"Moodle sync failed",details:e.message},502); }
   }
   if (url.pathname === "/api/timetable-extract") {
