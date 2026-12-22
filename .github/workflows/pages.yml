@@ -30,6 +30,8 @@ jobs:
       - name: Verify required app files
         run: |
           test -s index.html
-          test -s styles.css || true
+          test -s manifest.webmanifest
+          test -s sw.js
+          test -s tests/smoke.test.mjs
           test -s features.js
           test -s worker/src/index.js
