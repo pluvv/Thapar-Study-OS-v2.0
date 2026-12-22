@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,existsSync} from "node:fs";
 import workerApp from "../worker/src/index.js";
 const html=readFileSync("index.html","utf8");
 const features=readFileSync("features.js","utf8");
@@ -176,4 +176,23 @@ test("Moodle token is session-only in the frontend and never described as a Work
   assert.ok(features.includes("sessionStorage.setItem('thapar-moodle-token'"));
   assert.ok(features.includes('id="moodleToken"'));
   assert.doesNotMatch(features,/MOODLE_BASE_URL and MOODLE_TOKEN configured as Cloudflare Worker secrets/);
+});
+
+
+test("every local HTML asset reference resolves inside the repository",()=>{
+  const refs=[...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(match=>match[1]);
+  const local=refs.filter(ref=>!/^([a-z]+:|\\/\\/|#|data:)/i.test(ref));
+  for(const ref of local){
+    const path=ref.split(/[?#]/)[0];
+    assert.ok(existsSync(path),"Missing local asset: "+path);
+  }
+});
+
+test("PWA manifest is valid and required offline assets exist",()=>{
+  const manifest=JSON.parse(readFileSync("manifest.webmanifest","utf8"));
+  assert.equal(manifest.name,"Thapar Study OS");
+  assert.equal(manifest.display,"standalone");
+  assert.ok(manifest.start_url);
+  assert.ok(existsSync("sw.js"));
+  assert.ok(existsSync("features.js"));
 });
