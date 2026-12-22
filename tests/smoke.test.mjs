@@ -204,3 +204,12 @@ test("course workspace groups learning navigation and exposes subject-specific v
   assert.ok(html.includes("materials=(ext.materials||[]).filter(m=>m.subjectId===sub.id||m.subjectName===sub.name)"));
   assert.ok(html.includes("course-grid"));
 });
+
+test("dashboard uses near-term priorities and course shortcuts without obsolete quick-add controls",()=>{
+  assert.ok(html.includes("homeCourses"));
+  assert.ok(html.includes("horizon.setDate(horizon.getDate()+3)"));
+  assert.ok(!html.includes("$('#quickTask').onsubmit"));
+  assert.ok(!html.includes("$('#quickSubject').innerHTML"));
+  assert.ok(html.includes("subject-detail"));
+  assert.ok(!html.includes("</nav></nav>"));
+});
