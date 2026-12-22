@@ -47,3 +47,6 @@ API keys belong in Cloudflare Worker secrets only. Never put secrets in frontend
 - Moodle endpoints, API permissions, and token availability are institution-controlled and must be confirmed; do not paste campus passwords into this app.
 - Mastery scores are self-reported. The planner is deterministic and advisory, not a guarantee of optimal scheduling.
 - Browser-closed reminders depend on Periodic Background Sync support, permission and PWA installation; they are not guaranteed on every browser/device. Moodle coverage remains permission-dependent and reports unavailable service functions as partial-sync errors. Voice dictation depends on browser speech-recognition support.
+
+
+> Deployment note: GitHub Pages deploys automatically on pushes to `main` and can also be started manually from Actions.
