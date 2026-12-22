@@ -28,7 +28,7 @@ Repository Settings → Pages → Build and deployment → Source: **GitHub Acti
 1. In GitHub repository Settings → Secrets and variables → Actions, add `CLOUDFLARE_API_TOKEN` (with Workers Scripts edit permission) and `CLOUDFLARE_ACCOUNT_ID`.
 2. Open Actions → **Deploy Cloudflare Worker** → Run workflow. This deploys the Worker defined in `worker/wrangler.toml`.
 3. In the Cloudflare dashboard, open the deployed Worker → Settings → Variables and Secrets. Add `APP_ACCESS_KEY` (required; choose a long random value) and `GEMINI_API_KEY`; optionally add `GROQ_API_KEY` and `OPENROUTER_API_KEY` as secrets. Set `OPENROUTER_MODEL` as a variable if needed.
-5. In the app's Integrations tab, enter the deployed Worker URL, the same app access key and preferred provider. The Worker fails closed until the access key is configured.
+4. In the app's Integrations tab, enter the deployed Worker URL, the same app access key and preferred provider. The Worker fails closed until the access key is configured.
 
 The Worker deployment workflow only deploys code; it does not create or expose provider secrets. Keep all keys in Cloudflare secrets, never in frontend files or Git commits.
 
