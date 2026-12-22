@@ -196,3 +196,11 @@ test("PWA manifest is valid and required offline assets exist",()=>{
   assert.ok(existsSync("sw.js"));
   assert.ok(existsSync("features.js"));
 });
+
+test("course workspace groups learning navigation and exposes subject-specific views",()=>{
+  assert.ok(features.includes("details].find(d=>d.querySelector('summary')?.textContent.trim()===group)"));
+  assert.match(html,/data-open-sub/);
+  assert.match(html,/subjectDetailGrid/);
+  assert.ok(html.includes("materials=(ext.materials||[]).filter(m=>m.subjectId===sub.id||m.subjectName===sub.name)"));
+  assert.ok(html.includes("course-grid"));
+});
