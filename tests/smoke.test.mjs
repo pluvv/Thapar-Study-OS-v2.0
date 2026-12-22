@@ -181,7 +181,7 @@ test("Moodle token is session-only in the frontend and never described as a Work
 
 test("every local HTML asset reference resolves inside the repository",()=>{
   const refs=[...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(match=>match[1]);
-  const local=refs.filter(ref=>!/^([a-z]+:|\\/\\/|#|data:)/i.test(ref));
+  const local=refs.filter(ref=>!/^([a-z]+:|\/\/|#|data:)/i.test(ref));
   for(const ref of local){
     const path=ref.split(/[?#]/)[0];
     assert.ok(existsSync(path),"Missing local asset: "+path);
