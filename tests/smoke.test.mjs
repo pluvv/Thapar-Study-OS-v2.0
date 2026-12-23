@@ -219,5 +219,5 @@ test("extended navigation reuses existing buttons instead of duplicating them",(
   assert.match(features,/let b=nav\.querySelector\('button\[data-view=/);
   assert.match(features,/if\(!b\)\{/);
   assert.match(html,/display:flex;flex-direction:column;gap:6px/);
-  assert.doesNotMatch(html, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.ok(html.includes(".nav{position:static;min-height:0;border-right:0;border-bottom:1px solid var(--line);padding:0 0 12px;margin-bottom:18px;display:flex;flex-direction:column;gap:6px}"));
 });
