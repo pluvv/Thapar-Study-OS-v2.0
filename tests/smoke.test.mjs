@@ -214,3 +214,10 @@ test("dashboard uses near-term priorities and course shortcuts without obsolete 
   assert.ok(html.includes("subject-detail"));
   assert.ok(!html.includes("</nav></nav>"));
 });
+
+test("extended navigation reuses existing buttons instead of duplicating them",()=>{
+  assert.match(features,/let b=nav\.querySelector\('button\[data-view=/);
+  assert.match(features,/if\(!b\)\{/);
+  assert.match(html,/display:flex;flex-direction:column;gap:6px/);
+  assert.doesNotMatch(html, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
